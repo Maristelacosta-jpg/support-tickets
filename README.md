@@ -1,19 +1,24 @@
-# 🎫 Support tickets template
+# Support Tickets
 
-A simple Streamlit app showing an internal tool that lets you create, manage, and visualize support tickets. 
+Sistema moderno de gerenciamento de chamados desenvolvido com Streamlit.
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://support-tickets-template.streamlit.app/)
+## Funcionalidades
 
-### How to run it on your own machine
+✅ Abertura de chamados
+✅ Gestão de prioridades
+✅ Dashboard analítico
+✅ Controle de status
+✅ Relatórios
 
-1. Install the requirements
+## Tecnologias
 
-   ```
-   $ pip install -r requirements.txt
-   ```
+- Python
+- Streamlit
+- Pandas
+- Plotly
+- SQLite
 
-2. Run the app
+## Deploy
 
-   ```
-   $ streamlit run streamlit_app.py
-   ```
+Aplicação:
+https://support-tickets-7gu1rpgivxy.streamlit.app/
