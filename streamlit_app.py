@@ -1,172 +1,310 @@
-import datetime
-import random
-
-import altair as alt
-import numpy as np
-import pandas as pd
 import streamlit as st
+import pandas as pd
+import plotly.express as px
 
-# Show app title and description.
-st.set_page_config(page_title="Support tickets", page_icon="🎫")
-st.title("🎫 Support tickets")
-st.write(
-    """
-    This app shows how you can build an internal tool in Streamlit. Here, we are 
-    implementing a support ticket workflow. The user can create a ticket, edit 
-    existing tickets, and view some statistics.
-    """
+# =========================
+# CONFIGURAÇÃO DA PÁGINA
+# =========================
+
+st.set_page_config(
+    page_title="Support Center Pro",
+    page_icon="🎫",
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# Create a random Pandas dataframe with existing tickets.
-if "df" not in st.session_state:
+# =========================
+# CSS CUSTOMIZADO
+# =========================
 
-    # Set seed for reproducibility.
-    np.random.seed(42)
+st.markdown("""
+<style>
 
-    # Make up some fake issue descriptions.
-    issue_descriptions = [
-        "Network connectivity issues in the office",
-        "Software application crashing on startup",
-        "Printer not responding to print commands",
-        "Email server downtime",
-        "Data backup failure",
-        "Login authentication problems",
-        "Website performance degradation",
-        "Security vulnerability identified",
-        "Hardware malfunction in the server room",
-        "Employee unable to access shared files",
-        "Database connection failure",
-        "Mobile application not syncing data",
-        "VoIP phone system issues",
-        "VPN connection problems for remote employees",
-        "System updates causing compatibility issues",
-        "File server running out of storage space",
-        "Intrusion detection system alerts",
-        "Inventory management system errors",
-        "Customer data not loading in CRM",
-        "Collaboration tool not sending notifications",
-    ]
+.stApp {
+    background-color: #0f172a;
+}
 
-    # Generate the dataframe with 100 rows/tickets.
-    data = {
-        "ID": [f"TICKET-{i}" for i in range(1100, 1000, -1)],
-        "Issue": np.random.choice(issue_descriptions, size=100),
-        "Status": np.random.choice(["Open", "In Progress", "Closed"], size=100),
-        "Priority": np.random.choice(["High", "Medium", "Low"], size=100),
-        "Date Submitted": [
-            datetime.date(2023, 6, 1) + datetime.timedelta(days=random.randint(0, 182))
-            for _ in range(100)
-        ],
-    }
-    df = pd.DataFrame(data)
+.main-title {
+    font-size: 42px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 0;
+}
 
-    # Save the dataframe in session state (a dictionary-like object that persists across
-    # page runs). This ensures our data is persisted when the app updates.
-    st.session_state.df = df
+.subtitle {
+    color: #94a3b8;
+    margin-top: -10px;
+}
 
+.metric-card {
+    background: linear-gradient(135deg,#1e293b,#334155);
+    padding: 25px;
+    border-radius: 18px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 4px 20px rgba(0,0,0,.25);
+}
 
-# Show a section to add a new ticket.
-st.header("Add a ticket")
+.metric-number {
+    font-size: 34px;
+    font-weight: bold;
+}
 
-# We're adding tickets via an `st.form` and some input widgets. If widgets are used
-# in a form, the app will only rerun once the submit button is pressed.
-with st.form("add_ticket_form"):
-    issue = st.text_area("Describe the issue")
-    priority = st.selectbox("Priority", ["High", "Medium", "Low"])
-    submitted = st.form_submit_button("Submit")
+.metric-text {
+    color: #cbd5e1;
+}
 
-if submitted:
-    # Make a dataframe for the new ticket and append it to the dataframe in session
-    # state.
-    recent_ticket_number = int(max(st.session_state.df.ID).split("-")[1])
-    today = datetime.datetime.now().strftime("%m-%d-%Y")
-    df_new = pd.DataFrame(
+.block-container {
+    padding-top: 2rem;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# =========================
+# SIDEBAR
+# =========================
+
+with st.sidebar:
+
+    st.image(
+        "https://cdn-icons-png.flaticon.com/512/9068/9068675.png",
+        width=100
+    )
+
+    st.title("Support Center")
+
+    page = st.radio(
+        "Menu",
         [
-            {
-                "ID": f"TICKET-{recent_ticket_number+1}",
-                "Issue": issue,
-                "Status": "Open",
-                "Priority": priority,
-                "Date Submitted": today,
-            }
+            "🏠 Dashboard",
+            "🎫 Tickets",
+            "➕ Novo Ticket",
+            "📊 Relatórios",
+            "⚙️ Configurações"
         ]
     )
 
-    # Show a little success message.
-    st.write("Ticket submitted! Here are the ticket details:")
-    st.dataframe(df_new, use_container_width=True, hide_index=True)
-    st.session_state.df = pd.concat([df_new, st.session_state.df], axis=0)
+# =========================
+# DASHBOARD
+# =========================
 
-# Show section to view and edit existing tickets in a table.
-st.header("Existing tickets")
-st.write(f"Number of tickets: `{len(st.session_state.df)}`")
+if page == "🏠 Dashboard":
 
-st.info(
-    "You can edit the tickets by double clicking on a cell. Note how the plots below "
-    "update automatically! You can also sort the table by clicking on the column headers.",
-    icon="✍️",
-)
-
-# Show the tickets dataframe with `st.data_editor`. This lets the user edit the table
-# cells. The edited data is returned as a new dataframe.
-edited_df = st.data_editor(
-    st.session_state.df,
-    use_container_width=True,
-    hide_index=True,
-    column_config={
-        "Status": st.column_config.SelectboxColumn(
-            "Status",
-            help="Ticket status",
-            options=["Open", "In Progress", "Closed"],
-            required=True,
-        ),
-        "Priority": st.column_config.SelectboxColumn(
-            "Priority",
-            help="Priority",
-            options=["High", "Medium", "Low"],
-            required=True,
-        ),
-    },
-    # Disable editing the ID and Date Submitted columns.
-    disabled=["ID", "Date Submitted"],
-)
-
-# Show some metrics and charts about the ticket.
-st.header("Statistics")
-
-# Show metrics side by side using `st.columns` and `st.metric`.
-col1, col2, col3 = st.columns(3)
-num_open_tickets = len(st.session_state.df[st.session_state.df.Status == "Open"])
-col1.metric(label="Number of open tickets", value=num_open_tickets, delta=10)
-col2.metric(label="First response time (hours)", value=5.2, delta=-1.5)
-col3.metric(label="Average resolution time (hours)", value=16, delta=2)
-
-# Show two Altair charts using `st.altair_chart`.
-st.write("")
-st.write("##### Ticket status per month")
-status_plot = (
-    alt.Chart(edited_df)
-    .mark_bar()
-    .encode(
-        x="month(Date Submitted):O",
-        y="count():Q",
-        xOffset="Status:N",
-        color="Status:N",
+    st.markdown(
+        '<p class="main-title">🎫 Support Center Pro</p>',
+        unsafe_allow_html=True
     )
-    .configure_legend(
-        orient="bottom", titleFontSize=14, labelFontSize=14, titlePadding=5
-    )
-)
-st.altair_chart(status_plot, use_container_width=True, theme="streamlit")
 
-st.write("##### Current ticket priorities")
-priority_plot = (
-    alt.Chart(edited_df)
-    .mark_arc()
-    .encode(theta="count():Q", color="Priority:N")
-    .properties(height=300)
-    .configure_legend(
-        orient="bottom", titleFontSize=14, labelFontSize=14, titlePadding=5
+    st.markdown(
+        '<p class="subtitle">Painel de gerenciamento de chamados</p>',
+        unsafe_allow_html=True
     )
-)
-st.altair_chart(priority_plot, use_container_width=True, theme="streamlit")
+
+    st.write("")
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    with c1:
+        st.markdown("""
+        <div class="metric-card">
+            <div class="metric-number">125</div>
+            <div class="metric-text">Tickets Abertos</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c2:
+        st.markdown("""
+        <div class="metric-card">
+            <div class="metric-number">48</div>
+            <div class="metric-text">Em Andamento</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c3:
+        st.markdown("""
+        <div class="metric-card">
+            <div class="metric-number">356</div>
+            <div class="metric-text">Resolvidos</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with c4:
+        st.markdown("""
+        <div class="metric-card">
+            <div class="metric-number">97%</div>
+            <div class="metric-text">SLA</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.write("")
+    st.write("")
+
+    # Dados exemplo
+
+    status_df = pd.DataFrame({
+        "Status": [
+            "Aberto",
+            "Em andamento",
+            "Resolvido",
+            "Pendente"
+        ],
+        "Quantidade": [125, 48, 356, 22]
+    })
+
+    prioridade_df = pd.DataFrame({
+        "Prioridade": [
+            "Crítica",
+            "Alta",
+            "Média",
+            "Baixa"
+        ],
+        "Quantidade": [12, 54, 183, 89]
+    })
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        fig1 = px.bar(
+            status_df,
+            x="Status",
+            y="Quantidade",
+            color="Status",
+            title="Tickets por Status",
+            template="plotly_dark"
+        )
+
+        st.plotly_chart(
+            fig1,
+            use_container_width=True
+        )
+
+    with col2:
+
+        fig2 = px.pie(
+            prioridade_df,
+            names="Prioridade",
+            values="Quantidade",
+            title="Prioridades",
+            template="plotly_dark"
+        )
+
+        st.plotly_chart(
+            fig2,
+            use_container_width=True
+        )
+
+# =========================
+# TICKETS
+# =========================
+
+elif page == "🎫 Tickets":
+
+    st.title("🎫 Lista de Tickets")
+
+    tickets = pd.DataFrame({
+        "ID":[1001,1002,1003,1004],
+        "Cliente":[
+            "Empresa A",
+            "Empresa B",
+            "Empresa C",
+            "Empresa D"
+        ],
+        "Status":[
+            "Aberto",
+            "Em andamento",
+            "Resolvido",
+            "Aberto"
+        ],
+        "Prioridade":[
+            "Alta",
+            "Média",
+            "Baixa",
+            "Crítica"
+        ]
+    })
+
+    filtro = st.text_input("🔍 Pesquisar")
+
+    if filtro:
+        tickets = tickets[
+            tickets.apply(
+                lambda x:
+                filtro.lower()
+                in str(x).lower(),
+                axis=1
+            )
+        ]
+
+    st.dataframe(
+        tickets,
+        use_container_width=True
+    )
+
+# =========================
+# NOVO TICKET
+# =========================
+
+elif page == "➕ Novo Ticket":
+
+    st.title("➕ Novo Ticket")
+
+    with st.form("ticket_form"):
+
+        cliente = st.text_input("Cliente")
+
+        assunto = st.text_input("Assunto")
+
+        prioridade = st.selectbox(
+            "Prioridade",
+            [
+                "Baixa",
+                "Média",
+                "Alta",
+                "Crítica"
+            ]
+        )
+
+        descricao = st.text_area("Descrição")
+
+        enviar = st.form_submit_button(
+            "Criar Ticket"
+        )
+
+        if enviar:
+
+            st.success(
+                "✅ Ticket criado com sucesso!"
+            )
+
+# =========================
+# RELATÓRIOS
+# =========================
+
+elif page == "📊 Relatórios":
+
+    st.title("📊 Relatórios")
+
+    st.info(
+        "Área destinada à geração de relatórios."
+    )
+
+# =========================
+# CONFIGURAÇÕES
+# =========================
+
+elif page == "⚙️ Configurações":
+
+    st.title("⚙️ Configurações")
+
+    tema = st.selectbox(
+        "Tema",
+        ["Escuro", "Claro"]
+    )
+
+    notificacoes = st.toggle(
+        "Receber notificações"
+    )
+
+    st.success("Configurações atualizadas.")
