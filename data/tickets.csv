@@ -1,0 +1,62 @@
+from pathlib import Path
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+CSV_PATH = Path("data/tickets.csv")
+
+
+@st.cache_data
+def carregar_tickets_csv(caminho: Path) -> pd.DataFrame:
+    if not caminho.exists():
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        df_inicial = pd.DataFrame(
+            [
+                {
+                    "ID": "TCK-101",
+                    "Titulo": "Falha ao autenticar no portal",
+                    "Cliente": "Alpha Soluções",
+                    "Status": "Aberto",
+                    "Prioridade": "Alta",
+                    "Responsavel": "Ana Souza",
+                },
+                {
+                    "ID": "TCK-102",
+                    "Titulo": "Exportação de relatório em PDF lenta",
+                    "Cliente": "Beta Comércio",
+                    "Status": "Em andamento",
+                    "Prioridade": "Média",
+                    "Responsavel": "Carlos Lima",
+                },
+                {
+                    "ID": "TCK-103",
+                    "Titulo": "Erro de permissão em fila de atendimento",
+                    "Cliente": "Gama Logística",
+                    "Status": "Resolvido",
+                    "Prioridade": "Baixa",
+                    "Responsavel": "Mariana Silva",
+                },
+                {
+                    "ID": "TCK-104",
+                    "Titulo": "Indisponibilidade de webhook",
+                    "Cliente": "Delta Saúde",
+                    "Status": "Pendente",
+                    "Prioridade": "Crítica",
+                    "Responsavel": "Rafael Costa",
+                },
+            ]
+        )
+        df_inicial.to_csv(caminho, index=False)
+
+    return pd.read_csv(caminho)
+
+
+def salvar_ticket_csv(caminho: Path, novo_ticket: dict) -> pd.DataFrame:
+    df_atual = carregar_tickets_csv(caminho)
+    df_novo = pd.concat([df_atual, pd.DataFrame([novo_ticket])], ignore_index=True)
+    df_novo.to_csv(caminho, index=False)
+    carregar_tickets_csv.clear()
+    return df_novo
+
+
+df = carregar_tickets_csv(CSV_PATH)
