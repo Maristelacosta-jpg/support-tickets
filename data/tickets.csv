@@ -1,5 +1,5 @@
-from pathlib import Path
-import pandas as pd
-
-CSV_PATH = Path("data/tickets.csv")
-df = pd.read_csv(CSV_PATH)
+ID,Titulo,Cliente,Status,Prioridade,Responsavel
+TCK-101,Falha ao autenticar no portal,Alpha Soluções,Aberto,Alta,Ana Souza
+TCK-102,Exportação de relatório em PDF lenta,Beta Comércio,Em andamento,Média,Carlos Lima
+TCK-103,Erro de permissão em fila de atendimento,Gama Logística,Resolvido,Baixa,Mariana Silva
+TCK-104,Indisponibilidade de webhook,Delta Saúde,Pendente,Crítica,Rafael Costa
