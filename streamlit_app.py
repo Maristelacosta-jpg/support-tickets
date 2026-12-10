@@ -9,6 +9,26 @@ st.set_page_config(
     layout="wide",
 )
 
+from pathlib import Path
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+CSV_PATH = Path("data/tickets.csv")
+
+
+@st.cache_data
+def carregar_tickets(caminho: Path) -> pd.DataFrame:
+    if not caminho.exists():
+        st.error(f"Arquivo não encontrado: {caminho}")
+        return pd.DataFrame(columns=["ID", "Titulo", "Cliente", "Status", "Prioridade", "Responsavel"])
+    df = pd.read_csv(caminho)
+    df.columns = [col.strip() for col in df.columns]
+    return df
+
+
+df = carregar_tickets(CSV_PATH)
+
 st.markdown(
     """
     <style>
